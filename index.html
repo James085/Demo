@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Aurelia Rooftop — Demo Restaurant Site</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  /* ============================================
+     TOKENS
+     Concept: dusk-over-the-bay. A rooftop dome
+     restaurant overlooking the coast at twilight —
+     deep indigo sky, warm brass light from the
+     dome pods, teal sea-glow on the horizon.
+     Higher contrast than a typical "gold on black"
+     luxury template, so text stays readable on
+     mobile screens in daylight.
+     ============================================ */
+  :root {
+    --ink: #0d1321;        /* base background, deep indigo-night */
+    --ink-2: #131b2e;      /* secondary panels */
+    --card: #18233a;       /* card surface */
+    --card-line: rgba(255,255,255,0.08);
+    --brass: #d6a45e;      /* warm light accent (was muddy gold) */
+    --brass-light: #ecc488;
+    --teal: #3fb8a6;       /* sea-glow accent, used sparingly */
+    --text: #f3f1ec;       /* near-white warm text */
+    --muted: #9aa3b8;      /* cool grey-blue for secondary text */
+    --muted-2: #6b7390;
+    --border: rgba(214,164,94,0.22);
+    --success-bg: rgba(63,184,166,0.12);
+    --max: 1200px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--ink); color: var(--text);
+    font-family: 'Inter', sans-serif; font-size: 16px; line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { -webkit-tap-highlight-color: transparent; }
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--teal); outline-offset: 2px;
+  }
+  img, svg { display:block; max-width:100%; }
+
+  /* ============================================
+     NAV
+     ============================================ */
+  nav {
+    position: fixed; top: 0; width: 100%; z-index: 100;
+    padding: 18px 40px;
+    display: flex; justify-content: space-between; align-items: center;
+    background: linear-gradient(to bottom, rgba(13,19,33,0.97), rgba(13,19,33,0.85) 70%, transparent);
+    backdrop-filter: blur(10px);
+  }
+  .logo { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 400; letter-spacing: 3px; color: var(--brass); text-transform: uppercase; }
+  .logo span { color: var(--text); }
+  .nav-links { display: flex; gap: 26px; list-style: none; }
+  .nav-links a { color: var(--muted); text-decoration: none; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; transition: color 0.25s; }
+  .nav-links a:hover { color: var(--brass-light); }
+  .nav-cta { background: var(--brass); color: var(--ink); padding: 11px 24px; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; text-decoration: none; font-weight: 600; transition: background 0.25s; border-radius: 2px; }
+  .nav-cta:hover { background: var(--brass-light); }
+
+  /* Mobile menu toggle */
+  .nav-toggle {
+    display: none; background: none; border: none; cursor: pointer;
+    width: 40px; height: 40px; padding: 0; position: relative; z-index: 110;
+  }
+  .nav-toggle span, .nav-toggle span::before, .nav-toggle span::after {
+    content: ''; display: block; width: 22px; height: 2px; background: var(--text);
+    position: absolute; left: 9px; top: 19px; transition: transform 0.25s, opacity 0.25s;
+  }
+  .nav-toggle span::before { content:''; top: -7px; }
+  .nav-toggle span::after { content:''; top: 7px; }
+  .nav-toggle.open span { background: transparent; }
+  .nav-toggle.open span::before { transform: translateY(7px) rotate(45deg); }
+  .nav-toggle.open span::after { transform: translateY(-7px) rotate(-45deg); }
+
+  .mobile-menu {
+    display: none; position: fixed; inset: 0; z-index: 99;
+    background: var(--ink); flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+    overflow-y: auto; padding: 80px 20px 40px;
+  }
+  .mobile-menu.open { display: flex; }
+  .mobile-menu a { color: var(--text); text-decoration: none; font-family: 'Cormorant Garamond', serif; font-size: 24px; }
+  .mobile-menu a.cta-link { color: var(--brass); }
+
+  /* ============================================
+     HERO
+     ============================================ */
+  .hero {
+    min-height: 100svh;
+    display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+    position: relative; overflow: hidden;
+    padding: 120px 20px 80px;
+    background:
+      radial-gradient(ellipse 70% 50% at 50% 105%, rgba(63,184,166,0.16), transparent 70%),
+      radial-gradient(ellipse 60% 40% at 50% 30%, rgba(214,164,94,0.10), transparent 70%),
+      var(--ink);
+  }
+  .stars { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .star { position: absolute; background: white; border-radius: 50%; animation: twinkle var(--d, 3s) ease-in-out infinite; }
+  @keyframes twinkle { 0%,100% { opacity: 0.15; transform: scale(1); } 50% { opacity: 0.9; transform: scale(1.3); } }
+  .hero-eyebrow { font-size: 11px; letter-spacing: 4px; text-transform: uppercase; color: var(--teal); margin-bottom: 22px; }
+  .hero-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(44px, 11vw, 104px);
+    font-weight: 300; line-height: 1.0;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+  .hero-title em { font-style: italic; color: var(--brass); }
+  .hero-sub { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin: 26px 0 36px; padding: 0 12px; }
+  .hero-btns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .btn-primary, .btn-outline {
+    flex: 0 1 auto; text-align:center;
+  }
+  .btn-primary { background: var(--brass); color: var(--ink); padding: 12px 26px; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; text-decoration: none; font-weight: 600; transition: all 0.25s; border-radius: 2px; display: inline-block; }
+  .btn-primary:hover { background: var(--brass-light); transform: translateY(-1px); }
+  .btn-outline { border: 1px solid var(--border); color: var(--text); padding: 12px 26px; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; text-decoration: none; transition: all 0.25s; border-radius: 2px; display: inline-block; }
+  .btn-outline:hover { border-color: var(--brass); color: var(--brass-light); }
+  .scroll-hint { position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--muted-2); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; }
+  .scroll-line { width: 1px; height: 40px; background: linear-gradient(to bottom, var(--teal), transparent); animation: scrollPulse 2s ease-in-out infinite; }
+  @keyframes scrollPulse { 0%,100%{opacity:0.3} 50%{opacity:1} }
+
+  /* ============================================
+     STATS BAR
+     ============================================ */
+  .stats-bar {
+    background: var(--card); border-top: 1px solid var(--card-line); border-bottom: 1px solid var(--card-line);
+    padding: 32px 20px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+  }
+  .stat { text-align: center; padding: 0 12px; border-right: 1px solid var(--card-line); }
+  .stat:last-child { border-right: none; }
+  .stat-num { font-family: 'Cormorant Garamond', serif; font-size: clamp(24px, 5vw, 38px); font-weight: 400; color: var(--brass); line-height: 1; }
+  .stat-label { font-size: 9px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); margin-top: 8px; }
+
+  /* ============================================
+     SECTIONS (generic)
+     ============================================ */
+  section { padding: 90px 40px; max-width: var(--max); margin: 0 auto; }
+  .section-eyebrow { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(--teal); margin-bottom: 16px; }
+  .section-title { font-family: 'Cormorant Garamond', serif; font-size: clamp(32px, 6vw, 54px); font-weight: 300; line-height: 1.12; color: var(--text); margin-bottom: 18px; }
+  .section-title em { font-style: italic; color: var(--brass); }
+  .section-desc { color: var(--muted); max-width: 520px; line-height: 1.8; font-size: 15px; }
+
+  /* ============================================
+     EXPERIENCE
+     ============================================ */
+  .experience-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin-top: 52px; }
+  .exp-card { background: var(--card); padding: 40px 32px; position: relative; overflow: hidden; border: 1px solid var(--card-line); transition: border-color 0.25s; }
+  .exp-card:hover { border-color: var(--brass); }
+  .exp-card.featured { background: linear-gradient(135deg, var(--card), rgba(63,184,166,0.07)); grid-column: span 2; display: grid; grid-template-columns: 1fr 1fr; gap: 36px; align-items: center; }
+  .exp-icon { font-size: 30px; margin-bottom: 18px; }
+  .exp-title { font-family: 'Cormorant Garamond', serif; font-size: 24px; font-weight: 500; color: var(--text); margin-bottom: 12px; }
+  .exp-desc { color: var(--muted); font-size: 14px; line-height: 1.7; }
+  .exp-tag { display: inline-block; background: rgba(214,164,94,0.10); border: 1px solid var(--border); color: var(--brass-light); font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; padding: 6px 12px; margin-top: 16px; border-radius: 2px; }
+  .dome-visual {
+    height: 240px; background: radial-gradient(ellipse at 50% 80%, rgba(63,184,166,0.22), rgba(214,164,94,0.05), transparent);
+    border: 1px solid var(--card-line); display: flex; align-items: center; justify-content: center;
+    font-size: 64px; position: relative; overflow: hidden;
+  }
+  .dome-visual::before {
+    content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 180px; height: 90px; border-radius: 100px 100px 0 0;
+    border: 1px solid rgba(214,164,94,0.3); border-bottom: none;
+  }
+
+  /* ============================================
+     GALLERY (photo-style tiles)
+     ============================================ */
+  .gallery-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .gallery-item {
+    position: relative; overflow: hidden; border-radius: 6px;
+    aspect-ratio: 3/4; border: 1px solid var(--card-line);
+    background-size: cover; background-position: center;
+    transition: transform 0.4s ease;
+  }
+  .gallery-item:hover { transform: translateY(-4px); }
+  .gallery-bg { position: absolute; inset: 0; background: linear-gradient(to top, rgba(13,19,33,0.88) 0%, rgba(13,19,33,0.15) 55%, transparent 100%); }
+  .gallery-label { position: absolute; bottom: 14px; left: 14px; right: 14px; font-size: 10px; letter-spacing: 1.3px; text-transform: uppercase; color: var(--brass-light); font-weight: 600; }
+  .gallery-sub { position: absolute; top: 12px; left: 12px; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: rgba(255,255,255,0.55); background: rgba(13,19,33,0.5); padding: 3px 8px; border-radius: 20px; }
+
+  /* ============================================
+     TESTIMONIALS
+     ============================================ */
+  .testimonials-section { background: var(--ink-2); padding: 90px 0; }
+  .testimonials-inner { max-width: var(--max); margin: 0 auto; padding: 0 40px; }
+  .testimonial-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 52px; }
+  .testimonial-card { background: var(--card); border: 1px solid var(--card-line); padding: 32px 28px; border-radius: 6px; display: flex; flex-direction: column; gap: 18px; }
+  .testimonial-stars { color: var(--brass); font-size: 14px; letter-spacing: 2px; }
+  .testimonial-quote { color: var(--text); font-size: 14.5px; line-height: 1.75; flex-grow: 1; }
+  .testimonial-author { display: flex; align-items: center; gap: 12px; padding-top: 16px; border-top: 1px solid var(--card-line); }
+  .testimonial-avatar {
+    width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--brass), var(--teal));
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Cormorant Garamond', serif; font-weight: 600; color: var(--ink); font-size: 15px;
+  }
+  .testimonial-author-name { font-size: 13.5px; color: var(--text); font-weight: 500; }
+  .testimonial-author-sub { font-size: 11.5px; color: var(--muted-2); }
+
+  /* ============================================
+     FAQ (accordion)
+     ============================================ */
+  .faq-list { margin-top: 48px; max-width: 760px; }
+  .faq-item { border-bottom: 1px solid var(--card-line); }
+  .faq-question {
+    width: 100%; background: none; border: none; text-align: left; cursor: pointer;
+    padding: 22px 4px; display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    font-family: 'Cormorant Garamond', serif; font-size: 18px; font-weight: 500; color: var(--text);
+  }
+  .faq-question:hover { color: var(--brass-light); }
+  .faq-icon { font-size: 20px; color: var(--brass); flex-shrink: 0; transition: transform 0.3s; font-family: 'Inter', sans-serif; font-weight: 300; }
+  .faq-item.open .faq-icon { transform: rotate(45deg); }
+  .faq-answer { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; }
+  .faq-answer-inner { padding: 0 4px 22px; color: var(--muted); font-size: 14px; line-height: 1.75; max-width: 640px; }
+  .faq-item.open .faq-answer { max-height: 240px; }
+
+  /* ============================================
+     MAP / FIND US
+     ============================================ */
+  .map-section { background: var(--ink-2); padding: 90px 0; }
+  .map-inner { max-width: var(--max); margin: 0 auto; padding: 0 40px; display: grid; grid-template-columns: 1fr 1.2fr; gap: 56px; align-items: center; }
+  .map-frame {
+    border-radius: 6px; overflow: hidden; border: 1px solid var(--card-line);
+    aspect-ratio: 4/3; position: relative;
+  }
+  .map-frame iframe { width: 100%; height: 100%; border: 0; filter: grayscale(0.3) brightness(0.85) contrast(1.1); }
+  .map-placeholder {
+    width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    background: radial-gradient(ellipse at 50% 50%, rgba(63,184,166,0.14), var(--card));
+    color: var(--muted); font-size: 12px; letter-spacing: 1px; text-align: center; padding: 24px;
+  }
+  .map-placeholder .pin { font-size: 30px; }
+  .map-directions-btn { margin-top: 24px; }
+
+  /* ============================================
+     SIGNATURE: TIME-OF-DAY STRIP
+     (one extra feature — shows when each
+     seating type suits the visit) */
+  .daypart-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-top: 52px; }
+  .daypart-card { background: var(--card); border: 1px solid var(--card-line); padding: 28px 24px; }
+  .daypart-time { font-family: 'Cormorant Garamond', serif; font-size: 15px; color: var(--teal); letter-spacing: 0.5px; margin-bottom: 10px; }
+  .daypart-title { font-family: 'Cormorant Garamond', serif; font-size: 20px; color: var(--text); margin-bottom: 8px; }
+  .daypart-desc { font-size: 13px; color: var(--muted); line-height: 1.65; }
+
+
+  /* ============================================
+     MENU
+     ============================================ */
+  .menu-section { background: var(--ink-2); padding: 90px 0; }
+  .menu-inner { max-width: var(--max); margin: 0 auto; padding: 0 40px; }
+  .menu-tabs { display: flex; gap: 4px; margin-top: 44px; border-bottom: 1px solid var(--card-line); overflow-x: auto; -ms-overflow-style: none; scrollbar-width: none; }
+  .menu-tabs::-webkit-scrollbar { display: none; }
+  .tab-btn { background: none; border: none; color: var(--muted); font-family: 'Inter', sans-serif; font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; padding: 13px 22px; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.25s; margin-bottom: -1px; white-space: nowrap; }
+  .tab-btn.active { color: var(--brass); border-bottom-color: var(--brass); }
+  .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin-top: 2px; }
+  .menu-item { background: var(--card); padding: 24px 26px; display: flex; justify-content: space-between; align-items: flex-start; border: 1px solid transparent; transition: border-color 0.25s; gap: 16px; }
+  .menu-item:hover { border-color: var(--card-line); }
+  .menu-name { font-family: 'Cormorant Garamond', serif; font-size: 18px; font-weight: 500; color: var(--text); margin-bottom: 4px; }
+  .menu-desc { font-size: 12.5px; color: var(--muted); max-width: 260px; }
+  .menu-price { font-family: 'Cormorant Garamond', serif; font-size: 19px; color: var(--brass); white-space: nowrap; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ============================================
+     BOOKING
+     ============================================ */
+  .booking-section { background: var(--ink); padding: 90px 0; }
+  .booking-inner { max-width: var(--max); margin: 0 auto; padding: 0 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 70px; align-items: start; }
+  .booking-feature { display: flex; gap: 16px; margin-top: 28px; padding-top: 26px; border-top: 1px solid var(--card-line); }
+  .booking-feature-icon { font-size: 18px; flex-shrink: 0; margin-top: 2px; }
+  .booking-feature-text h4 { font-family: 'Cormorant Garamond', serif; font-size: 16px; font-weight: 500; color: var(--text); margin-bottom: 4px; }
+  .booking-feature-text p { font-size: 13px; color: var(--muted); }
+  .booking-form { background: var(--card); border: 1px solid var(--card-line); padding: 40px; border-radius: 4px; }
+  .form-title { font-family: 'Cormorant Garamond', serif; font-size: 26px; font-weight: 400; color: var(--text); margin-bottom: 8px; }
+  .form-sub { font-size: 12.5px; color: var(--muted); margin-bottom: 28px; }
+  .form-group { margin-bottom: 18px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  label { display: block; font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 7px; }
+  input, select, textarea {
+    width: 100%; background: var(--ink-2); border: 1px solid var(--card-line); color: var(--text);
+    padding: 13px 14px; font-family: 'Inter', sans-serif; font-size: 15px;
+    outline: none; transition: border-color 0.25s; appearance: none; border-radius: 3px;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--brass); }
+  input::placeholder, textarea::placeholder { color: var(--muted-2); }
+  select option { background: var(--ink-2); }
+  textarea { resize: vertical; min-height: 80px; }
+  .form-submit { width: 100%; background: var(--brass); color: var(--ink); border: none; padding: 16px; font-family: 'Inter', sans-serif; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; font-weight: 600; cursor: pointer; transition: background 0.25s; margin-top: 6px; border-radius: 3px; }
+  .form-submit:hover { background: var(--brass-light); }
+  .form-note { font-size: 12px; color: var(--muted); text-align: center; margin-top: 14px; }
+  .form-note a { color: var(--teal); text-decoration: none; }
+
+  .success-msg { display: none; background: var(--success-bg); border: 1px solid rgba(63,184,166,0.3); padding: 22px; text-align: center; margin-top: 16px; border-radius: 3px; }
+  .success-msg h4 { font-family: 'Cormorant Garamond', serif; font-size: 20px; color: var(--teal); margin-bottom: 6px; }
+  .success-msg p { font-size: 13px; color: var(--muted); }
+
+  /* ============================================
+     CONTACT BAR
+     ============================================ */
+  .contact-bar { background: var(--card); border-top: 1px solid var(--card-line); padding: 44px 40px; display: flex; justify-content: center; gap: 56px; flex-wrap: wrap; text-align: center; }
+  .contact-item h4 { font-family: 'Cormorant Garamond', serif; font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 8px; }
+  .contact-item p { color: var(--text); font-size: 15px; }
+  .contact-item a { color: var(--brass); text-decoration: none; }
+
+  /* ============================================
+     FOOTER + WHATSAPP
+     ============================================ */
+  footer { background: var(--ink-2); border-top: 1px solid var(--card-line); padding: 28px 40px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+  .footer-logo { font-family: 'Cormorant Garamond', serif; font-size: 17px; letter-spacing: 3px; color: var(--brass); text-transform: uppercase; }
+  .footer-copy { font-size: 11px; color: var(--muted-2); letter-spacing: 0.5px; }
+  .demo-note { font-size: 11px; color: var(--muted-2); letter-spacing: 0.3px; }
+
+  .whatsapp-float { position: fixed; bottom: 24px; right: 24px; background: var(--teal); color: white; width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; text-decoration: none; box-shadow: 0 4px 18px rgba(63,184,166,0.4); z-index: 95; transition: transform 0.25s; }
+  .whatsapp-float:hover { transform: scale(1.08); }
+
+  /* ============================================
+     RESPONSIVE — TABLET
+     ============================================ */
+  @media (max-width: 1024px) {
+    .booking-inner { gap: 48px; }
+  }
+
+  /* ============================================
+     RESPONSIVE — MOBILE (phone viewport)
+     ============================================ */
+  @media (max-width: 768px) {
+    nav { padding: 14px 20px; }
+    .nav-links { display: none; }
+    .nav-cta { display: none; }
+    .nav-toggle { display: block; }
+
+    section { padding: 64px 20px; }
+    .section-desc { max-width: 100%; }
+
+    .stats-bar { grid-template-columns: repeat(2, 1fr); row-gap: 24px; padding: 28px 16px; }
+    .stat { border-right: 1px solid var(--card-line); }
+    .stat:nth-child(2n) { border-right: none; }
+    .stat:nth-last-child(-n+2) { padding-top: 0; }
+
+    .experience-grid { grid-template-columns: 1fr; }
+    .exp-card.featured { grid-column: span 1; grid-template-columns: 1fr; }
+    .dome-visual { height: 200px; }
+
+    .gallery-strip { grid-template-columns: repeat(2, 1fr); }
+    .gallery-item { aspect-ratio: 1/1; }
+
+    .testimonial-grid { grid-template-columns: 1fr; gap: 16px; }
+    .daypart-strip { grid-template-columns: 1fr; }
+
+    .faq-question { font-size: 16px; padding: 18px 2px; }
+
+    .map-inner { grid-template-columns: 1fr; gap: 32px; }
+
+    .menu-grid { grid-template-columns: 1fr; }
+    .menu-tabs { justify-content: flex-start; gap: 0; }
+    .tab-btn { padding: 12px 16px; font-size: 11px; }
+
+    .booking-inner { grid-template-columns: 1fr; gap: 44px; }
+    .booking-form { padding: 28px 22px; }
+    .form-row { grid-template-columns: 1fr; }
+
+    .contact-bar { gap: 28px; padding: 36px 24px; }
+    footer { flex-direction: column; text-align: center; }
+
+    .hero { padding: 100px 16px 64px; }
+    .hero-btns { justify-content: center; }
+    .btn-primary, .btn-outline { padding: 13px 24px; font-size: 11px; }
+
+    .whatsapp-float { width: 48px; height: 48px; font-size: 21px; bottom: 18px; right: 18px; }
+  }
+
+  /* small phones */
+  @media (max-width: 380px) {
+    .hero-title { font-size: clamp(38px, 13vw, 56px); }
+    .stat-num { font-size: 22px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .star, .scroll-line { animation: none; }
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+
+<!-- DEMO DATA NOTICE -->
+<!-- All names, numbers, and addresses on this page are placeholder/fictional, for layout demonstration only. -->
+
+<!-- WHATSAPP FLOAT -->
+<a href="https://wa.me/910000000000" class="whatsapp-float" target="_blank" aria-label="Message us on WhatsApp">💬</a>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Aurel<span>ia</span></div>
+  <ul class="nav-links">
+    <li><a href="#experience">Experience</a></li>
+    <li><a href="#menu">Menu</a></li>
+    <li><a href="#testimonials">Reviews</a></li>
+    <li><a href="#faq">FAQ</a></li>
+    <li><a href="#booking">Reservations</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <a href="#booking" class="nav-cta">Reserve Table</a>
+  <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false"><span></span></button>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#experience">Experience</a>
+  <a href="#menu">Menu</a>
+  <a href="#testimonials">Reviews</a>
+  <a href="#faq">FAQ</a>
+  <a href="#booking">Reservations</a>
+  <a href="#contact">Contact</a>
+  <a href="#booking" class="cta-link">Reserve Table →</a>
+</div>
+
+<!-- HERO -->
+<section class="hero" style="max-width:100%;padding-left:20px;padding-right:20px;">
+  <div class="stars" id="stars"></div>
+  <div class="hero-eyebrow">A Demo Coastal Rooftop</div>
+  <h1 class="hero-title">Dine<br/>Under the <em>Sky</em></h1>
+  <p class="hero-sub">Dome Dining · Rooftop Parties · Fine Cuisine</p>
+  <div class="hero-btns">
+    <a href="#booking" class="btn-primary">Book Your Table</a>
+    <a href="#experience" class="btn-outline">Explore Aurelia</a>
+  </div>
+  <div class="scroll-hint">
+    <div class="scroll-line"></div>
+    <span>Scroll</span>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats-bar">
+  <div class="stat"><div class="stat-num">12PM</div><div class="stat-label">Opens Daily</div></div>
+  <div class="stat"><div class="stat-num">12AM</div><div class="stat-label">Last Orders</div></div>
+  <div class="stat"><div class="stat-num">300+</div><div class="stat-label">Dishes</div></div>
+  <div class="stat"><div class="stat-num">★4.5</div><div class="stat-label">Guest Rating</div></div>
+</div>
+
+<!-- EXPERIENCE -->
+<section id="experience">
+  <div class="section-eyebrow">What We Offer</div>
+  <h2 class="section-title">A Night <em>Above</em><br/>the City</h2>
+  <p class="section-desc">Aurelia brings a unique dining concept to the coast — premium dome experiences, open-air rooftop seating, and curated cuisine with panoramic views.</p>
+
+  <div class="experience-grid">
+    <div class="exp-card featured">
+      <div>
+        <div class="exp-icon">🔮</div>
+        <div class="exp-title">Private Dome Dining</div>
+        <p class="exp-desc">Our signature transparent dome pods offer an intimate dining experience under the open sky. Perfect for anniversaries, proposals, and special celebrations. Each dome seats up to 6 guests with dedicated service.</p>
+        <span class="exp-tag">Signature Experience</span>
+      </div>
+      <div class="dome-visual">🌙</div>
+    </div>
+    <div class="exp-card">
+      <div class="exp-icon">🌆</div>
+      <div class="exp-title">Rooftop Open Air</div>
+      <p class="exp-desc">Dine with a panoramic view of the city skyline. Sea breeze, city lights, and exceptional food — the perfect evening setting.</p>
+      <span class="exp-tag">City Views</span>
+    </div>
+    <div class="exp-card">
+      <div class="exp-icon">🎉</div>
+      <div class="exp-title">Private Party Venue</div>
+      <p class="exp-desc">Birthday parties, corporate events, and private celebrations — our rooftop transforms into an exclusive party destination with custom setups.</p>
+      <span class="exp-tag">Events & Parties</span>
+    </div>
+  </div>
+</section>
+
+<!-- GALLERY -->
+<section style="padding-bottom: 0;">
+  <div class="section-eyebrow">Gallery</div>
+  <h2 class="section-title">A Look <em>Inside</em></h2>
+  <p class="section-desc">Sample gallery tiles — swap in your own photography here. Each tile supports a real image URL.</p>
+</section>
+<div class="gallery-strip" style="max-width:1200px;margin:0 auto;padding:0 40px 100px;">
+  <div class="gallery-item" style="background-image:linear-gradient(160deg,#1c2a4a,#0d1321 70%);">
+    <span class="gallery-sub">Ambience</span><div class="gallery-bg"></div><div class="gallery-label">Night Dining</div>
+  </div>
+  <div class="gallery-item" style="background-image:linear-gradient(160deg,#3a2b16,#1a130a 70%);">
+    <span class="gallery-sub">Cuisine</span><div class="gallery-bg"></div><div class="gallery-label">Signature Dishes</div>
+  </div>
+  <div class="gallery-item" style="background-image:linear-gradient(160deg,#143a45,#0a1c22 70%);">
+    <span class="gallery-sub">Signature</span><div class="gallery-bg"></div><div class="gallery-label">Dome Pods</div>
+  </div>
+  <div class="gallery-item" style="background-image:linear-gradient(160deg,#2a1a45,#160d22 70%);">
+    <span class="gallery-sub">Events</span><div class="gallery-bg"></div><div class="gallery-label">Celebrations</div>
+  </div>
+  <div class="gallery-item" style="background-image:linear-gradient(160deg,#163a2e,#0a1c16 70%);">
+    <span class="gallery-sub">Views</span><div class="gallery-bg"></div><div class="gallery-label">Skyline</div>
+  </div>
+</div>
+
+<!-- MENU -->
+<div class="menu-section" id="menu">
+  <div class="menu-inner">
+    <div class="section-eyebrow">Our Menu</div>
+    <h2 class="section-title">Curated <em>Flavours</em></h2>
+    <p class="section-desc">From regional classics to global cuisine — every dish crafted with premium ingredients and culinary passion. (Sample menu — pricing shown is placeholder.)</p>
+
+    <div class="menu-tabs">
+      <button class="tab-btn active" onclick="switchTab(event,'starters')">Starters</button>
+      <button class="tab-btn" onclick="switchTab(event,'mains')">Main Course</button>
+      <button class="tab-btn" onclick="switchTab(event,'drinks')">Drinks</button>
+      <button class="tab-btn" onclick="switchTab(event,'desserts')">Desserts</button>
+    </div>
+
+    <div class="tab-content active" id="starters">
+      <div class="menu-grid">
+        <div class="menu-item"><div><div class="menu-name">Tandoori Prawns</div><div class="menu-desc">Jumbo prawns marinated in saffron & house spices, charcoal grilled</div></div><div class="menu-price">₹520</div></div>
+        <div class="menu-item"><div><div class="menu-name">Dome Platter</div><div class="menu-desc">Chef's selection of rooftop signatures — veg & non-veg</div></div><div class="menu-price">₹680</div></div>
+        <div class="menu-item"><div><div class="menu-name">Crispy Calamari</div><div class="menu-desc">Fresh squid, lemon aioli, smoked paprika</div></div><div class="menu-price">₹380</div></div>
+        <div class="menu-item"><div><div class="menu-name">Paneer Tikka Royale</div><div class="menu-desc">Hung curd marinated cottage cheese, mint chutney</div></div><div class="menu-price">₹280</div></div>
+        <div class="menu-item"><div><div class="menu-name">Chilli Lobster Bites</div><div class="menu-desc">Tempura lobster, Sichuan sauce, spring onion</div></div><div class="menu-price">₹750</div></div>
+        <div class="menu-item"><div><div class="menu-name">Bruschetta Medley</div><div class="menu-desc">Toasted sourdough, heirloom tomato, basil, aged balsamic</div></div><div class="menu-price">₹220</div></div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="mains">
+      <div class="menu-grid">
+        <div class="menu-item"><div><div class="menu-name">Aurelia Biryani</div><div class="menu-desc">Slow-cooked dum biryani, saffron, caramelised onions, raita</div></div><div class="menu-price">₹420</div></div>
+        <div class="menu-item"><div><div class="menu-name">Grilled Sea Bass</div><div class="menu-desc">Lemon butter, capers, baby vegetables, herb oil</div></div><div class="menu-price">₹680</div></div>
+        <div class="menu-item"><div><div class="menu-name">Lamb Rogan Josh</div><div class="menu-desc">Kashmiri style slow-braised lamb, roomali roti</div></div><div class="menu-price">₹520</div></div>
+        <div class="menu-item"><div><div class="menu-name">Dal Makhani</div><div class="menu-desc">Overnight slow-cooked black lentils, cream, butter</div></div><div class="menu-price">₹240</div></div>
+        <div class="menu-item"><div><div class="menu-name">Butter Chicken</div><div class="menu-desc">Classic tomato-cream curry, naan or rice</div></div><div class="menu-price">₹340</div></div>
+        <div class="menu-item"><div><div class="menu-name">Pasta Rooftop</div><div class="menu-desc">Penne, roasted vegetables, truffle oil, parmesan</div></div><div class="menu-price">₹360</div></div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="drinks">
+      <div class="menu-grid">
+        <div class="menu-item"><div><div class="menu-name">Sky Cooler</div><div class="menu-desc">Signature blend — blue curacao, coconut, lychee, mint</div></div><div class="menu-price">₹180</div></div>
+        <div class="menu-item"><div><div class="menu-name">Coastal Sunset</div><div class="menu-desc">Mango, passion fruit, ginger beer, lime</div></div><div class="menu-price">₹160</div></div>
+        <div class="menu-item"><div><div class="menu-name">Rose Lemonade</div><div class="menu-desc">Fresh squeezed lemon, rose syrup, sparkling water</div></div><div class="menu-price">₹140</div></div>
+        <div class="menu-item"><div><div class="menu-name">Cold Brew Coffee</div><div class="menu-desc">18-hour brew, vanilla foam, ice</div></div><div class="menu-price">₹160</div></div>
+        <div class="menu-item"><div><div class="menu-name">Mint Mojito</div><div class="menu-desc">Fresh mint, lime, sugar, sparkling water</div></div><div class="menu-price">₹150</div></div>
+        <div class="menu-item"><div><div class="menu-name">Masala Chai Latte</div><div class="menu-desc">House chai blend, steamed milk, cardamom</div></div><div class="menu-price">₹120</div></div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="desserts">
+      <div class="menu-grid">
+        <div class="menu-item"><div><div class="menu-name">Gulab Jamun Cheesecake</div><div class="menu-desc">Classic gulab jamun meets New York cheesecake</div></div><div class="menu-price">₹240</div></div>
+        <div class="menu-item"><div><div class="menu-name">Chocolate Dome</div><div class="menu-desc">Dark chocolate shell, molten centre, vanilla ice cream</div></div><div class="menu-price">₹280</div></div>
+        <div class="menu-item"><div><div class="menu-name">Kulfi Trio</div><div class="menu-desc">Mango, pistachio, rose — served with falooda</div></div><div class="menu-price">₹180</div></div>
+        <div class="menu-item"><div><div class="menu-name">Tiramisu</div><div class="menu-desc">Classic Italian, espresso soaked, mascarpone cream</div></div><div class="menu-price">₹220</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TESTIMONIALS -->
+<div class="testimonials-section" id="testimonials">
+  <div class="testimonials-inner">
+    <div class="section-eyebrow">Guest Reviews</div>
+    <h2 class="section-title">Loved By <em>Guests</em></h2>
+    <p class="section-desc">Sample reviews shown for layout — replace with real guest feedback before launch.</p>
+
+    <div class="testimonial-grid">
+      <div class="testimonial-card">
+        <div class="testimonial-stars">★★★★★</div>
+        <p class="testimonial-quote">The dome dinner made our anniversary unforgettable. Quiet, private, and the view of the city lights was incredible.</p>
+        <div class="testimonial-author">
+          <div class="testimonial-avatar">R</div>
+          <div>
+            <div class="testimonial-author-name">Riya M.</div>
+            <div class="testimonial-author-sub">Anniversary dinner</div>
+          </div>
+        </div>
+      </div>
+      <div class="testimonial-card">
+        <div class="testimonial-stars">★★★★★</div>
+        <p class="testimonial-quote">Booked the rooftop for my daughter's birthday — the team handled decorations and the surprise cake perfectly.</p>
+        <div class="testimonial-author">
+          <div class="testimonial-avatar">A</div>
+          <div>
+            <div class="testimonial-author-name">Arjun K.</div>
+            <div class="testimonial-author-sub">Birthday party, 12 guests</div>
+          </div>
+        </div>
+      </div>
+      <div class="testimonial-card">
+        <div class="testimonial-stars">★★★★☆</div>
+        <p class="testimonial-quote">Great food, great views. The biryani was a standout and WhatsApp confirmation made booking painless.</p>
+        <div class="testimonial-author">
+          <div class="testimonial-avatar">S</div>
+          <div>
+            <div class="testimonial-author-name">Sandeep T.</div>
+            <div class="testimonial-author-sub">Weekend dinner</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="daypart-strip">
+      <div class="daypart-card">
+        <div class="daypart-time">12 PM – 3 PM</div>
+        <div class="daypart-title">Daytime Lunch</div>
+        <div class="daypart-desc">Bright open-air rooftop seating, quicker service, ideal for working lunches.</div>
+      </div>
+      <div class="daypart-card">
+        <div class="daypart-time">6 PM – 8 PM</div>
+        <div class="daypart-title">Golden Hour</div>
+        <div class="daypart-desc">Best light for photos and the most popular slot for celebrations — book ahead.</div>
+      </div>
+      <div class="daypart-card">
+        <div class="daypart-time">8 PM – 12 AM</div>
+        <div class="daypart-title">Night Dome Dining</div>
+        <div class="daypart-desc">Full dome ambience under the stars — our most requested experience.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FAQ -->
+<section id="faq">
+  <div class="section-eyebrow">Good to Know</div>
+  <h2 class="section-title">Frequently Asked<br/><em>Questions</em></h2>
+
+  <div class="faq-list">
+    <div class="faq-item">
+      <button class="faq-question" onclick="toggleFaq(this)">
+        Do I need a reservation, or can I walk in?
+        <span class="faq-icon">+</span>
+      </button>
+      <div class="faq-answer"><div class="faq-answer-inner">Walk-ins are welcome for open rooftop seating, subject to availability. Dome pods and party setups are reservation-only, especially on weekends and during golden hour (6–8 PM).</div></div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-question" onclick="toggleFaq(this)">
+        How far in advance should I book a dome pod?
+        <span class="faq-icon">+</span>
+      </button>
+      <div class="faq-answer"><div class="faq-answer-inner">We recommend booking dome pods at least 2–3 days ahead, and a week ahead for weekends or special occasions, since pods are limited and the most requested experience.</div></div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-question" onclick="toggleFaq(this)">
+        Is there a cancellation or rescheduling policy?
+        <span class="faq-icon">+</span>
+      </button>
+      <div class="faq-answer"><div class="faq-answer-inner">Reservations can be rescheduled free of charge up to 3 hours before your slot. For party bookings with custom setups, please message us on WhatsApp at least 24 hours ahead.</div></div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-question" onclick="toggleFaq(this)">
+        Do you accommodate dietary restrictions?
+        <span class="faq-icon">+</span>
+      </button>
+      <div class="faq-answer"><div class="faq-answer-inner">Yes — vegetarian, vegan, and Jain options are available across most menu sections. Mention any allergies or restrictions in the special request field when booking.</div></div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-question" onclick="toggleFaq(this)">
+        Can you set up a custom celebration or theme?
+        <span class="faq-icon">+</span>
+      </button>
+      <div class="faq-answer"><div class="faq-answer-inner">Absolutely. Birthdays, proposals, and corporate events can include custom decor, cake arrangements, and music — just share the details in your booking note or over WhatsApp.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- MAP / FIND US -->
+<div class="map-section">
+  <div class="map-inner">
+    <div>
+      <div class="section-eyebrow">Find Us</div>
+      <h2 class="section-title">Easy to <em>Find</em>,<br/>Hard to Forget</h2>
+      <p class="section-desc">Located in the heart of the city with valet parking and easy access from the main road. (Address shown is placeholder — add your real pin before launch.)</p>
+      <a href="#" class="btn-primary map-directions-btn" onclick="return false;">Get Directions</a>
+    </div>
+    <div class="map-frame">
+      <div class="map-placeholder">
+        <div class="pin">📍</div>
+        <div>Map embed placeholder<br/>Replace with a Google Maps iframe<br/>using your real location</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BOOKING -->
+<div class="booking-section" id="booking">
+  <div class="booking-inner">
+    <div class="booking-info">
+      <div class="section-eyebrow">Reservations</div>
+      <h2 class="section-title">Reserve Your<br/><em>Evening</em></h2>
+      <p class="section-desc">Book your table online in under a minute. We confirm within 30 minutes via WhatsApp.</p>
+
+      <div class="booking-feature">
+        <div class="booking-feature-icon">🔮</div>
+        <div class="booking-feature-text">
+          <h4>Dome Pod Booking</h4>
+          <p>Reserve our private dome experience for intimate celebrations — limited pods available daily.</p>
+        </div>
+      </div>
+      <div class="booking-feature">
+        <div class="booking-feature-icon">🎉</div>
+        <div class="booking-feature-text">
+          <h4>Private Party Packages</h4>
+          <p>Birthday setups, corporate events, and private gatherings — custom packages available.</p>
+        </div>
+      </div>
+      <div class="booking-feature">
+        <div class="booking-feature-icon">⚡</div>
+        <div class="booking-feature-text">
+          <h4>Instant WhatsApp Confirm</h4>
+          <p>Every booking gets a WhatsApp confirmation within 30 minutes with all details.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="booking-form">
+      <div class="form-title">Make a Reservation</div>
+      <div class="form-sub">Fill in your details — we'll confirm on WhatsApp shortly</div>
+
+      <div class="form-group form-row">
+        <div>
+          <label>Full Name</label>
+          <input type="text" id="fname" placeholder="Your name"/>
+        </div>
+        <div>
+          <label>WhatsApp Number</label>
+          <input type="tel" id="phone" placeholder="+91 00000 00000"/>
+        </div>
+      </div>
+      <div class="form-group form-row">
+        <div>
+          <label>Date</label>
+          <input type="date" id="date"/>
+        </div>
+        <div>
+          <label>Time Slot</label>
+          <select id="time">
+            <option value="">Select time</option>
+            <option>12:00 PM</option><option>1:00 PM</option><option>2:00 PM</option>
+            <option>6:00 PM</option><option>7:00 PM</option><option>8:00 PM</option>
+            <option>9:00 PM</option><option>10:00 PM</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group form-row">
+        <div>
+          <label>Guests</label>
+          <select id="guests">
+            <option>1–2 Guests</option><option>3–4 Guests</option>
+            <option>5–6 Guests</option><option>7–10 Guests</option>
+            <option>10+ Guests (Party)</option>
+          </select>
+        </div>
+        <div>
+          <label>Seating</label>
+          <select id="seating">
+            <option>Open Rooftop</option>
+            <option>Private Dome Pod</option>
+            <option>Party Setup</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Special Request</label>
+        <textarea id="notes" placeholder="Birthday decoration, dietary needs, occasion..."></textarea>
+      </div>
+      <button class="form-submit" onclick="submitBooking()">Confirm Reservation →</button>
+      <div class="form-note">📞 Or call us directly: <a href="tel:+910000000000">+91 00000 00000</a></div>
+      <div class="success-msg" id="successMsg">
+        <h4>🎉 Reservation Received!</h4>
+        <p>We'll confirm your table on WhatsApp within 30 minutes. See you at Aurelia!</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONTACT BAR -->
+<div class="contact-bar" id="contact">
+  <div class="contact-item">
+    <h4>Location</h4>
+    <p>Demo Street, Sample City</p>
+  </div>
+  <div class="contact-item">
+    <h4>Hours</h4>
+    <p>12 PM – 12 AM Daily</p>
+  </div>
+  <div class="contact-item">
+    <h4>Reservations</h4>
+    <p><a href="tel:+910000000000">+91 00000 00000</a></p>
+  </div>
+  <div class="contact-item">
+    <h4>WhatsApp</h4>
+    <p><a href="https://wa.me/910000000000">Message Us</a></p>
+  </div>
+  <div class="contact-item">
+    <h4>Instagram</h4>
+    <p><a href="https://instagram.com/example_handle">@example_handle</a></p>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">Aurelia</div>
+  <div class="footer-copy">© 2026 Aurelia Rooftop Restaurant — Demo Template</div>
+  <div class="demo-note">All contact details on this page are placeholder data</div>
+</footer>
+
+<script>
+// Stars
+const starsEl = document.getElementById('stars');
+for(let i=0;i<70;i++){
+  const s = document.createElement('div');
+  s.className='star';
+  const size = Math.random()*2.5+0.5;
+  s.style.cssText=`width:${size}px;height:${size}px;top:${Math.random()*100}%;left:${Math.random()*100}%;--d:${2+Math.random()*4}s;animation-delay:${Math.random()*4}s`;
+  starsEl.appendChild(s);
+}
+
+// Mobile nav toggle
+const navToggle = document.getElementById('navToggle');
+const mobileMenu = document.getElementById('mobileMenu');
+navToggle.addEventListener('click', () => {
+  const isOpen = mobileMenu.classList.toggle('open');
+  navToggle.classList.toggle('open', isOpen);
+  navToggle.setAttribute('aria-expanded', isOpen);
+  document.body.style.overflow = isOpen ? 'hidden' : '';
+});
+mobileMenu.querySelectorAll('a').forEach(a => {
+  a.addEventListener('click', () => {
+    mobileMenu.classList.remove('open');
+    navToggle.classList.remove('open');
+    navToggle.setAttribute('aria-expanded', false);
+    document.body.style.overflow = '';
+  });
+});
+
+// Menu tabs
+function switchTab(evt, id){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  evt.target.classList.add('active');
+}
+
+// FAQ accordion
+function toggleFaq(btn){
+  const item = btn.closest('.faq-item');
+  const wasOpen = item.classList.contains('open');
+  document.querySelectorAll('.faq-item.open').forEach(i => i.classList.remove('open'));
+  if(!wasOpen){ item.classList.add('open'); }
+}
+
+// Booking form
+function submitBooking(){
+  const name=document.getElementById('fname').value;
+  const phone=document.getElementById('phone').value;
+  const date=document.getElementById('date').value;
+  const time=document.getElementById('time').value;
+  if(!name||!phone||!date||!time){alert('Please fill in all required fields.');return;}
+  const guests=document.getElementById('guests').value;
+  const seating=document.getElementById('seating').value;
+  const notes=document.getElementById('notes').value;
+  const msg=`Hi Aurelia! I'd like to reserve a table.\n\n👤 Name: ${name}\n📅 Date: ${date}\n🕐 Time: ${time}\n👥 ${guests}\n🪑 ${seating}${notes?'\n📝 Note: '+notes:''}`;
+  window.open(`https://wa.me/910000000000?text=${encodeURIComponent(msg)}`,'_blank');
+  document.getElementById('successMsg').style.display='block';
+}
+
+// Set min date to today
+document.getElementById('date').min = new Date().toISOString().split('T')[0];
+</script>
+</body>
+</html>
